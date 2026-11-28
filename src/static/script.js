@@ -859,11 +859,6 @@ function setUpControls()
         else if (event.code == 'KeyG') toggleZoom();
     }, true);
 
-    document.addEventListener('click', (event) => {
-        if (!container.contains(event.target))
-            container.focus({ preventScroll: true });
-    });
-
     container.addEventListener('wheel', (event) => {
         if (!event.target.closest('.volume-group')) return;
         event.preventDefault();
