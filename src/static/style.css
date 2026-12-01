@@ -393,6 +393,18 @@ body
     color: red;
 }
 
+.app-message .reload-button
+{
+    padding: 16px;
+    color: white;
+    cursor: pointer;
+}
+
+.app-message p
+{
+    margin: 0 0 12px;
+}
+
 .app-message > div
 {
     position: absolute;

@@ -14,6 +14,8 @@ let audioSource = null;
 let gainNode = null;
 let currentVideoSourceIndex = 0;
 let currentAudioSourceIndex = 0;
+let videoSourceChanges = 0;
+let audioSourceChanges = 0;
 let logHistory = [];
 let holdAudio = false;
 let sprite = null;
@@ -418,9 +420,11 @@ function displayPlayerError(message)
     err(message);
     if (audioPlayer) try { audioPlayer.pause(); } catch (error) {}
     if (!player) return;
+    if (info) updatePlaybackTime(player.currentTime || ps.switchTime);
     const errorDisplay = container.querySelector('.app-message');
-    errorDisplay.innerHTML = '<i class="fa-solid fa-circle-exclamation error-icon"></i><div></div>';
-    errorDisplay.lastChild.textContent = message;
+    errorDisplay.innerHTML = '<i class="fa-solid fa-circle-exclamation error-icon"></i><div><p></p><button type="button" class="reload-button"><i class="fa-solid fa-rotate-right"></i> Reload</button></div>';
+    errorDisplay.querySelector('p').textContent = message;
+    errorDisplay.querySelector('button').onclick = () => location.reload();
     errorDisplay.hidden = false;
     container.classList.remove('loading');
     player.source = null;
@@ -568,6 +572,12 @@ function advanceVideoSource()
     const sources = info.sources[url.quality] || [];
     currentVideoSourceIndex ++;
     const availableSources = sources.length + (info.disable_transcoding ? 0 : 1);
+    videoSourceChanges ++;
+    if (videoSourceChanges > 2 * availableSources)
+    {
+        displayPlayerError(`No video source available for playback`);
+        return;
+    }
     if (currentVideoSourceIndex >= availableSources)
     {
         currentVideoSourceIndex = 0;
@@ -582,6 +592,12 @@ function advanceAudioSource()
     const sources = info.sources['audio'] || [];
     currentAudioSourceIndex ++;
     const availableSources = sources.length + (info.disable_transcoding ? 0 : 1);
+    audioSourceChanges ++;
+    if (audioSourceChanges > 2 * availableSources)
+    {
+        displayPlayerError(`No audio source available for playback`);
+        return;
+    }
     if (currentAudioSourceIndex >= availableSources)
     {
         currentAudioSourceIndex = 0;
@@ -1267,6 +1283,7 @@ async function loadVideo()
     });
 
     player.addEventListener('playing', () => {
+        videoSourceChanges = 0;
         minBufferAheadTime = 1;
         if (info && parseFloat(info.duration) == 0 && player.currentTime < 1)
         {
@@ -1360,6 +1377,7 @@ async function loadVideo()
                     advanceVideoSource();
                 }
             });
+            audioPlayer.addEventListener('playing', () => { audioSourceChanges = 0; });
             audioPlayer.addEventListener('error', () => {
                 const error = audioPlayer.error;
                 if (error)
