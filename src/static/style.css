@@ -331,7 +331,8 @@ body
     inset-inline-start: calc(var(--media-spacing) * 5);
 }
 
-.media-skin .video-controls-top:not([data-started])
+.media-skin .video-controls-top:not([data-started]),
+.media-skin .video-controls-backdrop:not([data-started])
 {
     visibility: visible;
     opacity: 1;
