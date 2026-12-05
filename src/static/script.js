@@ -1514,6 +1514,15 @@ function loadMediaSession()
 }
 
 
+async function pruneCacheAndReload()
+{
+    if (window.caches)
+        for (const key of await caches.keys())
+            if (key.startsWith('offline_cache')) await caches.delete(key);
+    window.location.reload();
+}
+
+
 let debugInterval = null;
 function displayDebugInfo()
 {
@@ -1542,7 +1551,9 @@ function displayDebugInfo()
             <br>Audio:\n${JSON.stringify(audioPlayer?.source, null, 2)}
             <button onclick="advanceAudioSource()">advanceAudioSource()</button>
             </details>
-            <details><summary>Console log</summary>${JSON.stringify(logHistory, null, 2)}</details>
+            <details><summary>Console log</summary>${JSON.stringify(logHistory, null, 2)}
+            <button onclick="pruneCacheAndReload()">Prune cache and reload</button>
+            </details>
         `;
 
         [...viewbox.querySelectorAll("details")].forEach((d, i) => d.open = open[i] ?? false);

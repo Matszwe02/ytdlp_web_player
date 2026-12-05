@@ -1,4 +1,5 @@
 const cacheName = 'offline_cache';
+const cacheTTL = 24 * 60 * 60 * 1000;
 
 
 self.addEventListener("install", (event) =>
@@ -14,6 +15,8 @@ function isCacheable(request)
 
 async function cacheFirstWithRefresh(request)
 {
+    const cachedResponse = await caches.match(request);
+    if (Date.now() - new Date(cachedResponse?.headers.get('Date')) < cacheTTL) return cachedResponse;
     const fetchResponsePromise = fetch(request).then(async (networkResponse) =>
     {
         if (networkResponse.ok)
@@ -22,12 +25,9 @@ async function cacheFirstWithRefresh(request)
             cache.put(request, networkResponse.clone());
         }
         return networkResponse;
-    }).catch(error =>
-    {
-        throw error;
     });
 
-    return (await caches.match(request)) || (await fetchResponsePromise);
+    return cachedResponse || (await fetchResponsePromise);
 }
 
 self.addEventListener("fetch", (event) =>
