@@ -49,13 +49,6 @@ function enableVisualizer(player)
             requestAnimationFrame(update);
         }, 30);
         analyser.getByteFrequencyData(dataArray);
-        let scale = Math.max((dataArray[0] + dataArray[1] + dataArray[2] + dataArray[3] + dataArray[4]) / 5, 150) - 150;
-        let scale1 = 1 + scale * 0.001;
-        let scale2 = 1.01 + scale * 0.0001;
-        scale1 *= poster.clientWidth / 500;
-        visContainer.style.zoom = scale1;
-        visOverlay.style.zoom = scale1;
-        poster.style.scale = scale2;
         for (let i = 0; i < bufferLength; i++)
         {
             let item = dataArray[i];
@@ -66,6 +59,35 @@ function enableVisualizer(player)
         }
     };
     update();
+
+    const bass = audioContext.createAnalyser();
+    audioSource.connect(bass);
+    bass.fftSize = 2048;
+    bass.smoothingTimeConstant = 0;
+    const spectrum = new Float32Array(bass.frequencyBinCount);
+    const power = (from, to) => 10 * Math.log10(1e-12 + spectrum.slice(from, to).reduce((sum, db) => sum + 10 ** (db / 10), 0));
+    const clamp = x => Math.min(Math.max(x, 0), 1);
+    let history = [], peak = -Infinity, deep = -Infinity, total = -Infinity, pulse = 0, last = 0;
+    const pulsate = now => {
+        if (!visualizerActive) return;
+        requestAnimationFrame(pulsate);
+        bass.getFloatFrequencyData(spectrum);
+        const dt = (now - last) / 1000;
+        last = now;
+        const levels = [power(2, 6), power(6, 9)];
+        peak = Math.max(levels[0], peak - dt / 2);
+        deep = Math.max(power(1, 5), deep - 3 * dt);
+        total = Math.max(power(1, 32), total - 3 * dt);
+        history = history.filter(entry => now - entry[0] < 310);
+        const prev = history.filter(entry => now - entry[0] > 30);
+        history.push([now, ...levels]);
+        const [bj, kj] = levels.map((level, i) => Math.max(level - Math.max(...prev.map(entry => entry[i + 1])), 0));
+        const amount = prev.length ? clamp(0.06 * bj + 0.04 * kj + 0.05) * clamp((levels[0] - peak + 21) / 10.5) * clamp((deep - total + 24) / 4) : 0;
+        pulse = Math.max(pulse * Math.exp(-dt / 0.15), amount);
+        visContainer.style.zoom = visOverlay.style.zoom = (1 + 0.1 * pulse) * poster.clientWidth / 500;
+        poster.style.scale = 1.01 + 0.01 * pulse;
+    };
+    requestAnimationFrame(pulsate);
 }
 
 
