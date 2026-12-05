@@ -748,6 +748,7 @@ function hideIndicator()
 function setUpVideoGestures()
 {
     const DOUBLETAP_WINDOW = 200;
+    let streak = false;
     let down = null;
     let holdTimer = null;
     let tapTimer = null;
@@ -794,9 +795,12 @@ function setUpVideoGestures()
         if (!center && press.time - lastTap < DOUBLETAP_WINDOW)
         {
             clearTimeout(tapTimer);
-            lastTap = 0;
+            lastTap = press.time;
+            if (streak) setTimeout(() => container.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', clientX: event.clientX })));
+            streak = true;
             return;
         }
+        streak = false;
         lastTap = press.time;
         if (press.controlsVisible) tapTimer = setTimeout(() => player.paused ? player.play() : player.pause(), center ? 0 : DOUBLETAP_WINDOW);
     };
