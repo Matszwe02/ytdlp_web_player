@@ -754,8 +754,10 @@ function setUpVideoGestures()
     let tapTimer = null;
     let lastTap = 0;
     let restoreRate = null;
+    let multiTouch = false;
 
     container.addEventListener('pointerdown', (event) => {
+        multiTouch = !event.isPrimary;
         clearTimeout(holdTimer);
         down = null;
         if (!event.isPrimary || event.button != 0 || event.target.closest('media-controls-content, media-menu, media-popover, button, a, #skipsegment, [data-interactive]'))
@@ -805,6 +807,12 @@ function setUpVideoGestures()
         if (press.controlsVisible) tapTimer = setTimeout(() => player.paused ? player.play() : player.pause(), center ? 0 : DOUBLETAP_WINDOW);
     };
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => container.addEventListener(type, release));
+
+    container.addEventListener('pointerup', (event) => {
+        if (!multiTouch) return;
+        event.stopImmediatePropagation();
+        release(event);
+    }, { capture: true });
     container.addEventListener('contextmenu', (event) => { if (restoreRate !== null) event.preventDefault(); });
 }
 
