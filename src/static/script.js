@@ -1041,7 +1041,7 @@ function playerMarkup()
     const appTitle = document.querySelector('meta[property="og:site_name"]').getAttribute('content');
     const themeColor = document.querySelector('meta[name="theme-color"]').content;
     const appButton = window.location.pathname == '/iframe' ? `
-                                <a class="media-button app-button" id="app-trigger" href="${window.location.href.replace('iframe', 'watch')}" target="_blank" aria-label="Watch in ${appTitle}"><img src="/favicon.svg" alt=""></a>
+                                <a class="media-button app-button" id="app-trigger" href="${window.location.href.replace('iframe', 'watch')}" target="_blank" aria-label="Watch in ${appTitle}"><span class="media-button-icon app-button-icon"></span></a>
                                 <media-tooltip trigger="app-trigger" side="top" class="${tooltip}">Watch in ${appTitle}</media-tooltip>` : '';
     const submenu = (id, icon, label, content, cls = '') => `
         <media-menu-item commandfor="${id}" class="media-menu-item ${cls}">
@@ -1227,6 +1227,10 @@ async function loadVideo()
     if (url.urlParams.toString().length < 10) return;
     
     document.getElementById('video').insertAdjacentHTML('beforeend', playerMarkup());
+    if (window.location.pathname == '/iframe')
+    {
+        fetch('/favicon.svg').then(r => r.text()).then(svg => document.querySelector('.app-button-icon')?.insertAdjacentHTML('beforeend', svg));
+    }
     const appTitle = document.querySelector('meta[property="og:site_name"]').getAttribute('content');
 
     const radioItem = document.getElementById('radio-item');
