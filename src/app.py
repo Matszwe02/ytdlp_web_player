@@ -78,7 +78,7 @@ def iframe():
     preload(url)
 
     print('Stopped serving iframe')
-    return render_template('iframe.html', app_title=app_title, theme_color=theme_color, video_width=video_width, video_height=video_height)
+    return render_template('iframe.html', app_version=app_version, app_title=app_title, theme_color=theme_color, video_width=video_width, video_height=video_height)
 
 
 @app.route('/thumb')
