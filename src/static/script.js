@@ -1543,21 +1543,24 @@ function displayDebugInfo()
 
     function updateDebugInfo()
     {
+        const sections = { url: window.location.href, urlInfo: getUrlInfo(), info, videoSource: player?.source, audioSource: audioPlayer?.source, consoleLog: logHistory };
+        viewbox.dataset.full = JSON.stringify(sections, null, 2);
         const open = [...viewbox.querySelectorAll("details")].map(d => d.open);
 
         viewbox.innerHTML = `
-            Debug logs for <b>${window.location.href}</b>
-            <details><summary>URL info</summary>${JSON.stringify(getUrlInfo(), null, 2)}</details>
-            <details><summary>Info dict</summary>${JSON.stringify(info, null, 2)}</details>
+            Debug logs for <b>${sections.url}</b>
+            <details><summary>URL info</summary>${JSON.stringify(sections.urlInfo, null, 2)}</details>
+            <details><summary>Info dict</summary>${JSON.stringify(sections.info, null, 2)}</details>
             <details><summary>Current source</summary>
-            <br>Video:\n${JSON.stringify(player?.source, null, 2)}
+            <br>Video:\n${JSON.stringify(sections.videoSource, null, 2)}
             <button onclick="advanceVideoSource()">advanceVideoSource()</button>
-            <br>Audio:\n${JSON.stringify(audioPlayer?.source, null, 2)}
+            <br>Audio:\n${JSON.stringify(sections.audioSource, null, 2)}
             <button onclick="advanceAudioSource()">advanceAudioSource()</button>
             </details>
-            <details><summary>Console log</summary>${JSON.stringify(logHistory, null, 2)}
-            <button onclick="pruneCacheAndReload()">Prune cache and reload</button>
+            <details><summary>Console log</summary>${JSON.stringify(sections.consoleLog, null, 2)}
             </details>
+            <button onclick="pruneCacheAndReload()">Prune cache and reload</button>
+            <button onclick="navigator.clipboard.writeText(document.getElementById('debug-viewbox').dataset.full)">Copy debug info</button>
         `;
 
         [...viewbox.querySelectorAll("details")].forEach((d, i) => d.open = open[i] ?? false);
