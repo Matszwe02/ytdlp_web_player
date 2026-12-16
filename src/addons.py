@@ -1113,9 +1113,9 @@ def choose_sources_for_res(sources: dict[str, list[tuple[str, str, str, bool]]],
     audio_source = None
     for s in sources.keys():
         if not audio_source and 'audio' in s: audio_source = s
-        if res and not video_source and res in s:
+        if res and not video_source and s.removesuffix('audio') == res:
             video_source = s
-        if 'audio' in s and res in s:
+        if 'audio' in s and s.removesuffix('audio') == res:
             audio_source = s
             video_source = s
             break
