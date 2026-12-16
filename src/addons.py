@@ -291,7 +291,7 @@ class MediaDownloader:
         self.timestamps = re.search(r'_(\d+\.?\d*)-(\d+\.?\d*)', self.media_type)
         self.start_time = None
         self.end_time = None
-        selected_res = re.search(r'(\d+)', self.media_type) and re.search(r'(\d+)', self.media_type).group(1)
+        selected_res = re.match(r'[a-z]+-(\d+)', self.media_type) and re.match(r'[a-z]+-(\d+)', self.media_type).group(1)
         self.res = int(selected_res or get_good_quality(get_all_video_sources(meta=self.meta)))
 
         if self.timestamps:
