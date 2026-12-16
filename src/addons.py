@@ -978,7 +978,7 @@ def check_media(url: str, media_type: str):
             if i.endswith('.temp'): continue
             if i.endswith('.pending'): continue
             if i.count('_') != media_type.count('_'): continue
-            if i.startswith(media_type):
+            if i.startswith((f'{media_type}.', f'{media_type}-')):
                 path = os.path.join(data_dir, i)
                 print(f'Serving {path}')
                 keepalive(data_dir)
