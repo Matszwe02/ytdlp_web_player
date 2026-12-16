@@ -640,14 +640,19 @@ class MediaDownloader:
     def picture(self):
         video_src = check_res_at_least(self.url, self.res)
         if not video_src:
-            s = choose_sources_for_res(get_all_video_sources(self.url, self.meta))[1][0]
+            sources = get_all_video_sources(self.url, self.meta)
+            s = (choose_sources_for_res(sources, self.res)[1] or choose_sources_for_res(sources)[1])[0]
             print(s)
             video_src = s[0]
+        coarse = max(0.0, self.start_time - 5)
+        fine = self.start_time - coarse
         try:
             ffmpeg_command = [
-                '-ss', f'{self.start_time}',
+                '-ss', f'{coarse}',
                 '-i', ensure_path_accessible(video_src),
+                '-ss', f'{fine}',
                 '-frames:v', '1',
+                '-q:v', '2',
                 os.path.join(self.data_dir, f'{self.media_type}.jpg')
             ]
 
@@ -655,9 +660,11 @@ class MediaDownloader:
         except Exception as e:
             if video_src.startswith('http'):
                 ffmpeg_command = [
-                    '-ss', f'{self.start_time}',
-                    '-i', MediaDownloader(self.url, 'video').run(),
+                    '-ss', f'{coarse}',
+                    '-i', MediaDownloader(self.url, f'video-{self.res}').run(),
+                    '-ss', f'{fine}',
                     '-frames:v', '1',
+                    '-q:v', '2',
                     os.path.join(self.data_dir, f'{self.media_type}.jpg')
                 ]
                 if not FFMPEG(self.url, ffmpeg_command).success: raise RuntimeError('FFMPEG failed to extract picture')

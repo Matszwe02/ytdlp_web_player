@@ -96,7 +96,8 @@ def serve_sprite():
 @app.route('/picture')
 def serve_picture():
     start_time = request.args.get('start', 0, type=float)
-    media_type = f'picture_{start_time:.1f}-0.0'
+    res = (request.args.get('quality') or '')
+    media_type = f'picture-{res}'.removesuffix('-') + f'_{start_time:.1f}-0.0'
     url = get_url(request)
     video_title = get_meta(url).get('title')
     if start_time == 0: media_type = 'thumb'
