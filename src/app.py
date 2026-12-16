@@ -99,6 +99,7 @@ def serve_picture():
     media_type = f'picture_{start_time:.1f}-0.0'
     url = get_url(request)
     video_title = get_meta(url).get('title')
+    if start_time == 0: media_type = 'thumb'
     return host_file(url, media_type, download_name=video_title)
 
 
