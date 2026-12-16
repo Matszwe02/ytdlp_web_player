@@ -629,6 +629,7 @@ body
     padding: 0 4px;
     border-radius: 4px;
     background-color: rgb(0 0 0 / 0.75);
+    color: var(--media-popover-foreground);
     font-size: 0.75em;
 }
 
