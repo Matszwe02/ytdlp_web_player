@@ -349,20 +349,17 @@ function getVideoSource()
 {
     var url = getUrlInfo();
     playerMode = url.quality === 'audio' ? PlayerModes.AUDIO : PlayerModes.VIDEO_AUDIO;
-    let sources = info.sources[url.quality];
-    if (!sources)
-    {
-        sources = info.sources[url.quality + 'audio'];
-        if (url.quality !== 'audio') playerMode = PlayerModes.VIDEO;
-    }
-    if (!sources)
-    {
-        sources = [];
-    }
-    let best = sources[currentVideoSourceIndex];
+    let best = videoSourceList()[currentVideoSourceIndex];
+    if (url.quality !== 'audio' && (!best || info.sources[url.quality + 'audio']?.includes(best))) playerMode = PlayerModes.VIDEO;
     if (best) return best;
-    if (url.quality !== 'audio') playerMode = PlayerModes.VIDEO;
     return [`/hls?url=${url.encodedUrl}&quality=${url.quality}`, 'h264', 'application/x-mpegURL', false];
+}
+
+
+function videoSourceList()
+{
+    const url = getUrlInfo();
+    return [...(info.sources[url.quality] || []), ...(info.sources[url.quality + 'audio'] || [])];
 }
 
 
@@ -569,7 +566,7 @@ function advanceVideoSource()
 {
     var url = getUrlInfo();
     const currentQuality = url.quality || info.default_quality;
-    const sources = info.sources[url.quality] || [];
+    const sources = videoSourceList();
     currentVideoSourceIndex ++;
     const availableSources = sources.length + (info.disable_transcoding ? 0 : 1);
     videoSourceChanges ++;
