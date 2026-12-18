@@ -292,7 +292,7 @@ class MediaDownloader:
         self.start_time = None
         self.end_time = None
         selected_res = re.match(r'[a-z]+-(\d+)', self.media_type) and re.match(r'[a-z]+-(\d+)', self.media_type).group(1)
-        self.res = int(selected_res or get_good_quality(get_all_video_sources(meta=self.meta)))
+        self.res = int(selected_res or get_good_quality(get_external_video_sources(meta=self.meta)))
 
         if self.timestamps:
             try:
@@ -326,7 +326,7 @@ class MediaDownloader:
                 try:
                     src = check_media(self.url, 'video')
                     if not src:
-                        srcs = choose_sources_for_res(get_all_video_sources(self.url, self.meta))
+                        srcs = choose_sources_for_res(get_external_video_sources(self.url, self.meta))
                     duration = int(self.meta.get('duration') or 10)
                     ffmpeg_command = [
                         '-ss', f'{int(duration/10)}',
@@ -450,7 +450,7 @@ class MediaDownloader:
         temp_m3u8_path = os.path.join(self.data_dir, f'{self.media_type}.m3u8.temp')
         m3u8_path = os.path.join(self.data_dir, f'{self.media_type}.m3u8')
 
-        sources = get_all_video_sources(self.url, self.meta)
+        sources = get_external_video_sources(self.url, self.meta)
         video_source = None
         audio_source = None
         video_file_path = check_media(self.url, 'audio') if res_str == 'audio' else check_res_at_least(self.url, self.res)
@@ -640,7 +640,7 @@ class MediaDownloader:
     def picture(self):
         video_src = check_res_at_least(self.url, self.res)
         if not video_src:
-            sources = get_all_video_sources(self.url, self.meta)
+            sources = get_external_video_sources(self.url, self.meta)
             s = (choose_sources_for_res(sources, self.res)[1] or choose_sources_for_res(sources)[1])[0]
             print(s)
             video_src = s[0]
@@ -992,7 +992,7 @@ def check_media(url: str, media_type: str):
 def check_meta_validity(url: str, meta: dict):
     try:
         print(f'## Checking meta validity for {url}')
-        srcs = choose_sources_for_res(get_all_video_sources(url, meta))
+        srcs = choose_sources_for_res(get_external_video_sources(url, meta))
         src = (srcs[0] or srcs[1])[0]
         query = parse_qs(urlparse(src[0]).query)
         source = (query.get('src') or [None])[0]
@@ -1064,7 +1064,7 @@ def get_meta(url: str, max_meta_age = None, force = False):
                         print('Fetching additional info for meta')
                         with open(os.path.join(get_data_dir(url), 'meta.json'), 'w') as f:
                             json.dump(info, f)
-                        raw_srcs = get_all_video_sources(url, info)
+                        raw_srcs = get_external_video_sources(url, info)
                         srcs = choose_sources_for_res(raw_srcs)
                         src = srcs[1] or srcs[0]
                         duration = get_media_duration(url, info, src[0][0])
@@ -1135,7 +1135,7 @@ def get_video_ress(url = None, meta = None):
     """
     Generates a list of all resolutions for video
     """
-    sources = get_all_video_sources(url, meta)
+    sources = get_external_video_sources(url, meta)
     return sorted(list(set(int(i.split('a')[0]) for i in sources.keys() if i.split('a')[0])))
 
 
@@ -1178,12 +1178,12 @@ def get_all_video_sources(url = None, meta = None):
     sources = get_external_video_sources(url, meta)
     ress = list(set(f.strip('audio') for f in sources.keys()))
     for res in ress:
-        if not sources.get(res): continue
+        if not res: continue
         if m := check_media(url, f'hls-{res}'):
             cached = not os.path.exists(f'{m}.pending')
-            sources[res].append((f'/hls?url={quote_plus(url)}&quality={res}', 'h264', 'application/x-mpegURL', cached))
+            sources.setdefault(f'{res}audio', []).append((f'/hls?url={quote_plus(url)}&quality={res}', 'h264', 'application/x-mpegURL', cached))
         if m := check_media(url, f'video-{res}'):
-            sources[res].append((f'/download?url={quote_plus(url)}&quality={res}', None, get_mimetype(ext = m.split('.')[-1]), True))
+            sources.setdefault(f'{res}audio', []).append((f'/download?url={quote_plus(url)}&quality={res}', None, get_mimetype(ext = m.split('.')[-1]), True))
     if m := check_media(url, 'hls-audio'):
         cached = not os.path.exists(f'{m}.pending')
         if 'audio' not in sources.keys(): sources['audio'] = []
