@@ -8,6 +8,12 @@ from threading import Thread
 from external import External
 from dotenv import load_dotenv
 
+if sys.argv[1:3] == ['-m', 'pip']:
+    from pip._internal.cli.main import main
+    from pip._vendor.distlib import resources
+    resources.register_finder(resources.__loader__, resources.ResourceFinder)
+    sys.exit(main(sys.argv[3:]))
+
 os.chdir(os.path.dirname(__file__))
 
 print('Loading configuration from environment, env file and command line arguments')
@@ -102,6 +108,8 @@ def delete_old_files():
 
 
 if __name__ == '__main__':
+
+    if getattr(sys, 'frozen', False): External.load_updates()
 
     for item_name in os.listdir(data_path):
         item = os.path.join(data_path, item_name)

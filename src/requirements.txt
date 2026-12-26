@@ -1,7 +1,7 @@
 dotenv
 Flask
 requests
-yt-dlp[curl-cffi]
+yt-dlp[default,curl-cffi]
 pillow
 psutil
 uvicorn

@@ -60,6 +60,7 @@ args = [
     python,
     "-m", "PyInstaller",
     "--onefile",
+    "--collect-all", "pip",
     "--name", f'YT-DLP Web Player CLI-{app_version}-{platform_name}',
     "--add-binary", f"{FFMPEG_BIN_PATH}{colon}.",
     "--add-binary", f"{DENO_BIN_PATH}{colon}.",

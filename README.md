@@ -129,8 +129,6 @@ Or with Docker Compose:
 
 ### PC Application (Windows / Linux)
 
-> Due to the packaging of necessary python modules, yt-dlp update may break on older builds when yt-dlp updates its dependencies. In this case a manual app update is necessary
-
 - Download from [Releases](https://github.com/Matszwe02/ytdlp_web_player/releases/latest) and run
   - **YT-DLP Web Player** - a windowed app that also exposes port 5000 to access from any web browser
   - **YT-DLP Web Player CLI** - terminal-only version - a replacement to Python / Docker version

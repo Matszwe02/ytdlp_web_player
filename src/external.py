@@ -1,14 +1,10 @@
-import importlib
+import glob
 import importlib.metadata
-import io
-import json
 import os
 import shutil
 import subprocess
 import sys
 import threading
-import urllib.request
-import zipfile
 
 
 ffmpeg_version = '-'
@@ -19,44 +15,56 @@ class External:
 
 
     _reload_lock = threading.Lock()
+    _loaded_version = None
+    _updates_dir = os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~/.cache'), 'ytdlp-web-player')
 
 
     @staticmethod
     def yt_dlp():
         with External._reload_lock:
+            version = None
             try:
                 importlib.invalidate_caches()
-                if getattr(sys.modules.get('yt_dlp.version'), '__version__', None) != importlib.metadata.version('yt-dlp'):
-                    for name in [m for m in list(sys.modules) if m == 'yt_dlp' or m.startswith('yt_dlp.')]:
-                        sys.modules.pop(name, None)
+                version = importlib.metadata.version('yt-dlp')
+                if version != External._loaded_version:
+                    for name in [m for m in list(sys.modules) if m.startswith('yt_dlp')]: sys.modules.pop(name, None)
             except Exception as e:
                 print(f'Warning: yt-dlp reload check failed: {e}')
             import yt_dlp
-            try:
-                import yt_dlp.version
-            except:
-                print('Warning: yt-dlp does not support version')
+            External._loaded_version = version
         return yt_dlp
 
 
     @staticmethod
-    def _pip_install(package):
-        if getattr(sys, 'frozen', False): raise RuntimeError('This environment does not allow installing packages')
-        python = sys.executable or 'python3'
+    def _pip_install(*args):
+        if getattr(sys, 'frozen', False) and '--target' not in args: raise RuntimeError('This environment does not allow installing packages')
         try:
-            subprocess.run([python, '-m', 'pip', 'install', '--upgrade', package], capture_output=True, text=True, timeout=120, check=True)
+            return subprocess.run([sys.executable or 'python3', '-m', 'pip', 'install', '--upgrade', *args], capture_output=True, text=True, timeout=120, check=True)
         except Exception as e:
-            print(f'Warning: pip install of {package} failed: {e}')
+            print(f'Warning: pip install of {args[-1]} failed: {e}')
+
+
+    @staticmethod
+    def load_updates():
+        updates = sorted(glob.glob(os.path.join(External._updates_dir, 'yt-dlp-*')), key=os.path.getmtime)
+        sys.path[:0] = updates[-1:]
+        for old in updates[:-1]: shutil.rmtree(old, ignore_errors=True)
 
 
     @staticmethod
     def download_ytdlp():
         print('Downloading latest yt-dlp...')
         try:
-            if getattr(sys, 'frozen', False):
-                External._load_frozen_ytdlp()
-            else:
-                External._pip_install('yt-dlp')
+            temp = os.path.join(External._updates_dir, 'temp')
+            args = ['--only-binary', ':all:', '--no-compile', '--target', temp] if getattr(sys, 'frozen', False) else []
+            if args: shutil.rmtree(temp, ignore_errors=True)
+            External._pip_install(*args, 'yt-dlp[default,curl-cffi]') or External._pip_install(*args, 'yt-dlp')
+            if args:
+                update = os.path.join(External._updates_dir, 'yt-dlp-' + next(importlib.metadata.distributions(name='yt-dlp', path=[temp])).version)
+                if os.path.exists(update) and External.get_ytdlp_version() == '-': shutil.rmtree(update)
+                if not os.path.exists(update): os.rename(temp, update)
+                if update not in sys.path: sys.path.insert(0, update)
+                shutil.rmtree(temp, ignore_errors=True)
             print(f'yt-dlp downloaded')
         except Exception as e:
             print(f'Warning: yt-dlp update failed: {e}')
@@ -160,31 +168,3 @@ class External:
             from pycloudflared import try_cloudflare # type: ignore
         cf_url = try_cloudflare(port=port)[0]
         print('\n\n' + '#'*100 + '\n\n' + app_title +' is accessible on: ' + cf_url + '\n\n' + '#'*100 + '\n\n')
-
-
-    @staticmethod
-    def _install_ytdlp_raw(ytdlp_dir):
-
-        print('Installing yt-dlp from wheel...')
-
-        with urllib.request.urlopen("https://pypi.org/pypi/yt-dlp/json", timeout=10) as r:
-            data = json.load(r)
-        version = data["info"]["version"]
-        url = [f for f in data["releases"][version] if f["filename"].endswith(".whl")][0]["url"]
-
-        with urllib.request.urlopen(url, timeout=60) as r:
-            wheel = io.BytesIO(r.read())
-
-        shutil.rmtree(ytdlp_dir, ignore_errors=True)
-        with zipfile.ZipFile(wheel) as z:
-            z.extractall(ytdlp_dir)
-        print(f'Yt-dlp {version} installed!')
-
-
-    @staticmethod
-    def _load_frozen_ytdlp():
-        ytdlp_dir = str(os.path.abspath('./yt-dlp_update'))
-        External._install_ytdlp_raw(ytdlp_dir)
-
-        if str(ytdlp_dir) in sys.path: sys.path.remove(ytdlp_dir)
-        sys.path.insert(0, ytdlp_dir)
