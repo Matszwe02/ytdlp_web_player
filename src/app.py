@@ -104,11 +104,6 @@ def serve_picture():
     return host_file(url, media_type, download_name=video_title)
 
 
-@app.route('/sb')
-def get_sponsor_segments():
-    return get_sb(get_url(request)) or []
-
-
 @app.route('/raw')
 def raw():
     return f'<video controls autoplay><source src="/download?url={quote_plus(get_url(request))}" type="video/mp4"></video>'

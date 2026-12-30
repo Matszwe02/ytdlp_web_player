@@ -849,6 +849,8 @@ def preload(url = None, meta = None, playlist = None):
     if playlist and not check_media(url, 'playlist'):
         with open(os.path.join(get_data_dir(url), 'playlist.json'), 'w') as f:
             json.dump(playlist, f)
+    if not check_media(url, 'sb'):
+        Thread(target=get_sb, args=[url]).start()
     if avail_procs <= 1: print('Warning: video may be loading slower than usual - consider increasing MAX_PROCESSES if that\'s an issue')
 
 
@@ -1383,6 +1385,10 @@ def get_video_info(meta: dict):
     info['audio_visualizer'] = audio_visualizer
     info['autoskip_sb_segments'] = autoskip_sb_segments
     info['chapters'] = generate_chapters(meta)
+    info['sb'] = None
+    if sb := check_media(info['url'], 'sb'):
+        with open(sb, 'r') as f: info['sb'] = json.load(f)
+    else: Thread(target=get_sb, args=[info['url']]).start()
     auto_sprite = get_sprite(info['url'], meta, True)
     info['generate_sprite_below'] = max_video_duration if (auto_sprite and generate_sprite_below > 0) else generate_sprite_below
     info['sprite'] = auto_sprite or [160, 90, 10, 10]

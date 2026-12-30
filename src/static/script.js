@@ -19,7 +19,7 @@ let audioSourceChanges = 0;
 let logHistory = [];
 let holdAudio = false;
 let sprite = null;
-let segments = [];
+let segments = null;
 let freezeFrame = () => {};
 
 
@@ -1005,6 +1005,24 @@ function checkSponsorTime()
     }
 }
 
+
+function refreshInfo()
+{
+    if (info.sb?.length && !segments)
+    {
+        segments = info.sb;
+        addSponsorblock(segments);
+        showSponsorblockTitles();
+        player.addEventListener('timeupdate', checkSponsorTime);
+        audioPlayer.addEventListener('timeupdate', checkSponsorTime);
+    }
+    setTimeout(() => retryFetch(`/info?url=${getUrlInfo().encodedUrl}`, {}, 0, undefined, false)
+        .then(response => response.json())
+        .then(newInfo => Object.assign(info, newInfo))
+        .then(refreshInfo, refreshInfo), info.sb !== null ? 120000 : 2000);
+}
+
+
 function addSponsorblock(data)
 {
     Object.entries(Object.groupBy(data, entry => entry.category)).forEach(([category, entries]) => {
@@ -1417,7 +1435,7 @@ async function loadVideo()
                     });
             }
 
-            setInterval(()=>{ retryFetch(getVideoSource()[0], {}, 0, undefined, false, true).then(response => response.ok); }, 120000); // Keepalive
+            refreshInfo();
 
             setInterval(()=>{ updatePlaybackTime(); }, 10000);
 
@@ -1450,20 +1468,6 @@ async function loadVideo()
             displayPlayerError(`Error: ${error.message}`);
         });
 
-        
-    retryFetch(`/sb?url=${url.encodedUrl}`)
-        .then(response => response.json())
-        .then(data => {
-            if (Array.isArray(data)) {
-                segments = data;
-                player.addEventListener('loadeddata', () => {
-                    addSponsorblock(data);
-                });
-                showSponsorblockTitles();
-                player.addEventListener('timeupdate', checkSponsorTime);
-                audioPlayer.addEventListener('timeupdate', checkSponsorTime);
-            }
-        });
 }
 
 
