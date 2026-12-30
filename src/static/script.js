@@ -69,10 +69,10 @@ class PlayerState
         this.isPlaying = !player.paused;
         this.speed = player.playbackRate;
     }
-    apply()
+    apply(media = player)
     {
-        player.addEventListener('loadedmetadata', () => {
-            if (!this.linked || playerMode != PlayerModes.VIDEO_AUDIO)
+        media.addEventListener('loadedmetadata', () => {
+            if (media == audioPlayer || !this.linked || playerMode != PlayerModes.VIDEO_AUDIO)
             {
                 if (this.switchTime > 0) player.currentTime = this.switchTime;
                 if (this.isPlaying) player.play();
@@ -490,6 +490,7 @@ function setAudioSource(reload = false)
     if (reload || audioPlayer.source?.src !== audioSource[0])
     {
         audioPlayer.source = { src: audioSource[0], type: audioSource[2] };
+        if (ps.linked) ps.apply(audioPlayer);
     }
     audioPlayer.muted = player.muted;
     audioPlayer.volume = player.volume;
@@ -601,7 +602,11 @@ function advanceAudioSource()
     }
     log(`Changing to audio source ${currentAudioSourceIndex} / ${availableSources}`);
     if (parseFloat(info.duration) == 0) applyVideoQuality(true);
-    else setAudioSource();
+    else
+    {
+        ps.save();
+        setAudioSource();
+    }
 }
 
 
